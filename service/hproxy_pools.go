@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"time"
 	"fmt"
 	"strings"
 
@@ -25,7 +26,9 @@ func EnsureHProxyPoolsInOutbounds(config *SingBoxConfig, db *gorm.DB) {
 	// HProxy health is based on the real target/TLS probe.  The source feed
 	// already supplies geography; landing_ip is optional enrichment and may
 	// be empty when third-party geo APIs are blocked.
-	if err := db.Where("tag LIKE ? AND available = ? AND country <> '' AND region <> '' AND city <> ''", "hproxy-%", true).Find(&candidates).Error; err != nil {
+	// Only members verified in the last 2h: stale "available" rows are
+	// mostly dead public proxies and poison the urltest pool.
+	if err := db.Where("tag LIKE ? AND available = ? AND last_test_time >= ? AND country <> '' AND region <> '' AND city <> ''", "hproxy-%", true, time.Now().Add(-2*time.Hour).Unix()).Order("last_test_time DESC").Find(&candidates).Error; err != nil {
 		return
 	}
 	groups := make(map[string][]string)
@@ -37,7 +40,9 @@ func EnsureHProxyPoolsInOutbounds(config *SingBoxConfig, db *gorm.DB) {
 		if !IsEgressPoolAllowed(poolTag) {
 			continue
 		}
-		groups[poolTag] = append(groups[poolTag], candidate.Tag)
+		if len(groups[poolTag]) < 12 {
+			groups[poolTag] = append(groups[poolTag], candidate.Tag)
+		}
 	}
 
 	filtered := make([]json.RawMessage, 0, len(config.Outbounds))
@@ -91,7 +96,9 @@ func EnsureSeedPoolInOutbounds(config *SingBoxConfig, db *gorm.DB) {
 		if !IsEgressPoolAllowed(poolTag) {
 			continue
 		}
-		groups[poolTag] = append(groups[poolTag], candidate.Tag)
+		if len(groups[poolTag]) < 12 {
+			groups[poolTag] = append(groups[poolTag], candidate.Tag)
+		}
 	}
 	for poolTag, members := range groups {
 		pool, err := BuildUrlTestPoolJsonWithTolerance(poolTag, members, "1m", 100)

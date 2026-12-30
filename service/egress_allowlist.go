@@ -19,8 +19,8 @@ import (
 // code change by setting SUI_EGRESS_POOLS=all, or a custom
 // comma-separated list of pool tags can be supplied instead.
 var defaultEgressPoolAllowlist = []string{
-	"cf-sg-sin-pool",
-	"cf-us-ord-pool",
+	// cf-sg-sin/cf-us-ord pools removed 2026-12-30: they timed out in
+	// every health round and cfnode-* regions cover Cloudflare egress.
 	"hproxy-sg-singapore-pool",
 	"hproxy-hk-hong-kong-pool",
 	"hproxy-jp-tokyo-pool",
