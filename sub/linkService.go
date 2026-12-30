@@ -335,6 +335,20 @@ func fixSUITransport(uri string) string {
 	// even if type matches, because stored URIs may have stale values.
 	// This fixes client -1 caused by mismatched transport params.
 	paramsSynced := false
+	// Xray httpupgrade/ws require ALPN http/1.1; grpc requires h2.
+	// Stored links carry "h2,http/1.1" for every transport.
+	switch transportType {
+	case "ws", "httpupgrade":
+		if q.Get("alpn") != "http/1.1" {
+			q.Set("alpn", "http/1.1")
+			paramsSynced = true
+		}
+	case "grpc":
+		if q.Get("alpn") != "h2" {
+			q.Set("alpn", "h2")
+			paramsSynced = true
+		}
+	}
 	switch transportType {
 	case "ws":
 		if path, ok := transport["path"].(string); ok && path != "" {
