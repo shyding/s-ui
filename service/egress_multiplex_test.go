@@ -233,6 +233,7 @@ func TestSingBoxConfig_FullValidation(t *testing.T) {
 }
 
 func TestInboundFetchUsersAndExpansion(t *testing.T) {
+	t.Setenv("SUI_EGRESS_POOLS", "all")
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("Failed to open test in-memory sqlite: %v", err)

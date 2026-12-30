@@ -33,7 +33,11 @@ func EnsureHProxyPoolsInOutbounds(config *SingBoxConfig, db *gorm.DB) {
 		if candidate.Country == "" || candidate.City == "" {
 			continue
 		}
-		groups[hproxyPoolTag(candidate.Country, candidate.City)] = append(groups[hproxyPoolTag(candidate.Country, candidate.City)], candidate.Tag)
+		poolTag := hproxyPoolTag(candidate.Country, candidate.City)
+		if !IsEgressPoolAllowed(poolTag) {
+			continue
+		}
+		groups[poolTag] = append(groups[poolTag], candidate.Tag)
 	}
 
 	filtered := make([]json.RawMessage, 0, len(config.Outbounds))
@@ -84,6 +88,9 @@ func EnsureSeedPoolInOutbounds(config *SingBoxConfig, db *gorm.DB) {
 	groups := make(map[string][]string)
 	for _, candidate := range candidates {
 		poolTag := seedPoolTag(candidate.Country, candidate.Region, candidate.City)
+		if !IsEgressPoolAllowed(poolTag) {
+			continue
+		}
 		groups[poolTag] = append(groups[poolTag], candidate.Tag)
 	}
 	for poolTag, members := range groups {

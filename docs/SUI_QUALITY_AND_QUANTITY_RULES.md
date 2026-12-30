@@ -1,6 +1,10 @@
 # S-UI 订阅节点品质与数量刚性铁律 (Quality & Quantity Rigid Rules)
 
 > [!IMPORTANT]
+> **2026-12-30 用户决定精简出口池，取代下文数量指标**：实测此前 30 天流量 100% 走新加坡 direct 出口，217 个出口池/1303 条路由规则基本未被使用。默认只生成常用出口池（新加坡、香港、东京、台北、首尔、洛杉矶、圣何塞、凤凰城，及 Proton 美国/日本），见 `service/egress_allowlist.go`；订阅节点数不再要求 ≥1000，质量门（连通、延迟、备注规范）不变。完整库存保留在数据库，设置环境变量 `SUI_EGRESS_POOLS=all` 可恢复全部池子，`SUI_EGRESS_POOLS=<tag,tag,...>` 可自定义白名单。下文数量相关条款仅在 `all` 模式下适用。
+
+
+> [!IMPORTANT]
 > 本文件为 `s-ui` 项目的**绝对刚性规则（Rigid Invariant Rules）**。任何 AI Agent（Antigravity、Codex、Claude、Cursor 等）或开发者在进行代码修改、配置调整、订阅生成、节点检测与部署时，**必须 100% 严格遵守，零妥协、零例外、严禁遗忘**！
 
 ---

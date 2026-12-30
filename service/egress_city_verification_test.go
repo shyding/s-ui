@@ -11,6 +11,7 @@ import (
 )
 
 func TestVerifiedCloudflareUsesMeasuredLandingLocation(t *testing.T) {
+	t.Setenv("SUI_EGRESS_POOLS", "all")
 	db := setupCFTestDB(t)
 	if err := SeedInitialCloudflareEndpoints(db); err != nil {
 		t.Fatal(err)
@@ -45,6 +46,7 @@ func TestVerifiedCloudflareUsesMeasuredLandingLocation(t *testing.T) {
 }
 
 func TestVerifiedProtonUsesMeasuredLandingLocation(t *testing.T) {
+	t.Setenv("SUI_EGRESS_POOLS", "all")
 	db := setupCFTestDB(t)
 	if err := db.Create(&model.Outbound{
 		Tag:          "proton-mx-pool",
@@ -79,6 +81,7 @@ func TestVerifiedProtonUsesMeasuredLandingLocation(t *testing.T) {
 }
 
 func TestCityLevelEgressAndProtonKeyExtraction(t *testing.T) {
+	t.Setenv("SUI_EGRESS_POOLS", "all")
 	db := setupCFTestDB(t)
 	_ = SeedInitialCloudflareEndpoints(db)
 
@@ -181,6 +184,7 @@ func TestCityLevelEgressAndProtonKeyExtraction(t *testing.T) {
 }
 
 func TestCityLevelMatchingAndEgressBinding(t *testing.T) {
+	t.Setenv("SUI_EGRESS_POOLS", "all")
 	cache := GetCountryCache()
 	if err := cache.ReloadFromDisk(); err != nil {
 		t.Fatalf("Failed to load country cache: %v", err)
@@ -276,6 +280,7 @@ func TestCityLevelMatchingAndEgressBinding(t *testing.T) {
 }
 
 func TestResilientEgressFailoverAndNigeriaLocalization(t *testing.T) {
+	t.Setenv("SUI_EGRESS_POOLS", "all")
 	// 1. Verify Nigeria localization
 	if name := GetCountryName("NG"); name != "尼日利亚" {
 		t.Errorf("Expected country name for NG to be '尼日利亚', got '%s'", name)

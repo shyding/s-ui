@@ -164,7 +164,9 @@ func runEgressHealthCheck(reload ...func() error) {
 	// 3. Seed nodes: background check
 	var seedTags []string
 	var seedSubscription model.Subscription
-	if db.Where("name = ?", "Local v2rayN Seed Nodes").First(&seedSubscription).Error == nil {
+	if egressSlimMode() {
+		logger.Info("EgressHealthWorker: slim mode, seed inventory not probed")
+	} else if db.Where("name = ?", "Local v2rayN Seed Nodes").First(&seedSubscription).Error == nil {
 		db.Model(&model.Outbound{}).
 			Where("subscription_id = ? AND (last_test_time < ? OR available = ?)", seedSubscription.Id, protonCutoff, false).
 			// The imported report is not ordered by quality; testing only the first
@@ -179,12 +181,24 @@ func runEgressHealthCheck(reload ...func() error) {
 	roundStart := time.Now().Unix()
 	// 设置总进度（包含 HProxy）
 	var hproxyTags []string
-	db.Model(&model.Outbound{}).
+	hproxyQuery := db.Model(&model.Outbound{}).
 		// Subscription refreshes update last_test_time even before a real
 		// target probe. Do not use that timestamp as a health gate: every
 		// round must explicitly screen the HProxy inventory.
-		Where("tag LIKE ?", "hproxy-%").
-		Order("last_test_time ASC").Limit(1500).Pluck("tag", &hproxyTags)
+		Where("tag LIKE ?", "hproxy-%")
+	if egressSlimMode() {
+		// Slim mode only keeps the common pools alive; probing the
+		// full inventory daily is the cost this mode exists to cut.
+		pairs := commonEgressLocationPairs()
+		conds := make([]string, 0, len(pairs))
+		args := make([]interface{}, 0, len(pairs)*2)
+		for _, pair := range pairs {
+			conds = append(conds, "(country = ? AND city = ?)")
+			args = append(args, pair[0], pair[1])
+		}
+		hproxyQuery = hproxyQuery.Where(strings.Join(conds, " OR "), args...)
+	}
+	hproxyQuery.Order("last_test_time ASC").Limit(1500).Pluck("tag", &hproxyTags)
 
 	total := int32(len(tags) + len(protonTags) + len(endpointTags) + len(seedTags) + len(hproxyTags))
 	ResetEgressProgress(total)

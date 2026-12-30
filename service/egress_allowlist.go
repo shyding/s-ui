@@ -1,0 +1,120 @@
+package service
+
+import (
+	"os"
+	"strings"
+)
+
+// Egress pool slimming (user decision 2026-12-30).
+//
+// The panel used to expand every client into 217 egress pools
+// (1303 auth_user route rules), while real traffic in the preceding
+// 30 days went 100% through the direct Singapore egress.  Keeping
+// hundreds of rarely used country/city pools only bloats the
+// sing-box config, the health-check round and the client node list,
+// and makes it easy to pick a high-latency exit by accident.
+//
+// By default only the common pools below are generated.  The full
+// inventory stays in the database and can be restored without a
+// code change by setting SUI_EGRESS_POOLS=all, or a custom
+// comma-separated list of pool tags can be supplied instead.
+var defaultEgressPoolAllowlist = []string{
+	"cf-sg-sin-pool",
+	"hproxy-sg-singapore-pool",
+	"hproxy-hk-hong-kong-pool",
+	"hproxy-jp-tokyo-pool",
+	"hproxy-tw-taipei-pool",
+	"hproxy-kr-seoul-pool",
+	"hproxy-us-los-angeles-pool",
+	"hproxy-us-san-jose-pool",
+	"hproxy-us-phoenix-pool",
+	"us-pool",
+	"jp-pool",
+}
+
+// commonEgressLocations are the country/city pairs backing the
+// default pool allowlist.  They gate candidate loading and the
+// daily health-check round so unused inventory is not probed.
+var commonEgressLocations = map[string]bool{
+	"SG|Singapore":   true,
+	"HK|Hong Kong":   true,
+	"JP|Tokyo":       true,
+	"TW|Taipei":      true,
+	"KR|Seoul":       true,
+	"US|Los Angeles": true,
+	"US|San Jose":    true,
+	"US|Phoenix":     true,
+}
+
+// egressPoolsAll reports whether the operator opted back into the
+// full pool inventory via SUI_EGRESS_POOLS=all.
+func egressPoolsAll() bool {
+	return strings.EqualFold(strings.TrimSpace(os.Getenv("SUI_EGRESS_POOLS")), "all")
+}
+
+// egressSlimMode reports whether pool generation is restricted to
+// the allowlist (the default).
+func egressSlimMode() bool {
+	return !egressPoolsAll()
+}
+
+func egressPoolAllowlist() map[string]bool {
+	raw := strings.TrimSpace(os.Getenv("SUI_EGRESS_POOLS"))
+	tags := defaultEgressPoolAllowlist
+	if raw != "" && !strings.EqualFold(raw, "all") {
+		tags = strings.Split(raw, ",")
+	}
+	allow := make(map[string]bool, len(tags))
+	for _, tag := range tags {
+		tag = strings.TrimSpace(tag)
+		if tag != "" {
+			allow[tag] = true
+		}
+	}
+	return allow
+}
+
+// IsEgressPoolAllowed reports whether a pool tag may be generated
+// as a route target / urltest outbound.
+func IsEgressPoolAllowed(tag string) bool {
+	if egressPoolsAll() {
+		return true
+	}
+	return egressPoolAllowlist()[strings.TrimSpace(tag)]
+}
+
+// filterEgressRegions drops regions whose pool is not allowlisted.
+func filterEgressRegions(regions []EgressRegion) []EgressRegion {
+	if egressPoolsAll() {
+		return regions
+	}
+	allow := egressPoolAllowlist()
+	filtered := make([]EgressRegion, 0, len(regions))
+	for _, region := range regions {
+		if allow[region.OutboundTag] {
+			filtered = append(filtered, region)
+		}
+	}
+	return filtered
+}
+
+// IsCommonEgressLocation reports whether a candidate exit sits in
+// one of the common locations backing the default allowlist.
+func IsCommonEgressLocation(country, city string) bool {
+	if egressPoolsAll() {
+		return true
+	}
+	key := strings.ToUpper(strings.TrimSpace(country)) + "|" + strings.TrimSpace(city)
+	return commonEgressLocations[key]
+}
+
+// commonEgressLocationPairs returns the allowlisted country/city
+// pairs for building SQL filters.
+func commonEgressLocationPairs() [][2]string {
+	pairs := make([][2]string, 0, len(commonEgressLocations))
+	for key := range commonEgressLocations {
+		parts := strings.SplitN(key, "|", 2)
+		pairs = append(pairs, [2]string{parts[0], parts[1]})
+	}
+	return pairs
+}

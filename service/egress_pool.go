@@ -16,6 +16,9 @@ import (
 // A rebuild is fail-closed: if fewer than 300 fresh exits are available, the
 // existing pool is left untouched and the caller receives an error.
 func rebuildPublicPool(roundStart int64) (int, error) {
+	if egressSlimMode() {
+		return 0, nil
+	}
 	db := database.GetDB()
 	if db == nil {
 		return 0, fmt.Errorf("database unavailable")

@@ -60,6 +60,9 @@ func syncEndpointCandidates(db *gorm.DB) []string {
 	if db.Where("tag LIKE ?", "ep-proton-%").Find(&endpoints).Error == nil {
 		for _, ep := range endpoints {
 			if country, ok := protonCountryFromEndpointTag(ep.Tag); ok {
+				if !IsEgressPoolAllowed(protonPoolTag(country)) {
+					continue
+				}
 				upsert(ep.Tag, strings.ToUpper(country), strings.ToUpper(country), strings.ToUpper(country))
 			}
 		}
@@ -69,6 +72,9 @@ func syncEndpointCandidates(db *gorm.DB) []string {
 	if db.Where("status = ?", "online").Find(&cloudflare).Error == nil {
 		for _, ep := range cloudflare {
 			if ep.IP == "" || ep.Port == 0 || ep.Loc == "" {
+				continue
+			}
+			if egressSlimMode() && !strings.EqualFold(ep.Loc, "SG") {
 				continue
 			}
 			cleanIP := strings.NewReplacer(".", "-", ":", "-").Replace(ep.IP)

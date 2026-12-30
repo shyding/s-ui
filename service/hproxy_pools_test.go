@@ -10,6 +10,7 @@ import (
 )
 
 func TestEnsureSeedPoolSeparatesMeasuredLocations(t *testing.T) {
+	t.Setenv("SUI_EGRESS_POOLS", "all")
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
 		t.Fatal(err)

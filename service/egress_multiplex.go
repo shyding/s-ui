@@ -86,7 +86,7 @@ func GetProtonEgressRegions(db *gorm.DB) []EgressRegion {
 		regions = append(regions, protonRegionForCountry(code))
 	}
 	sort.Slice(regions, func(left, right int) bool { return regions[left].Code < regions[right].Code })
-	return regions
+	return filterEgressRegions(regions)
 }
 
 func protonCountryFromEndpointTag(tag string) (string, bool) {
@@ -665,9 +665,9 @@ func GetActiveEgressRegions(db *gorm.DB) []EgressRegion {
 	}
 
 	if len(active) == 0 {
-		return StandardEgressRegions
+		return filterEgressRegions(StandardEgressRegions)
 	}
-	return active
+	return filterEgressRegions(active)
 }
 
 func GetVerifiedEgressRegions(db *gorm.DB, ttl time.Duration) []EgressRegion {

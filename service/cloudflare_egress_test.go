@@ -95,6 +95,7 @@ func TestGetCountryFlagAndName_Dynamic(t *testing.T) {
 }
 
 func TestSeedInitialCloudflareEndpoints_AndDynamicRegions(t *testing.T) {
+	t.Setenv("SUI_EGRESS_POOLS", "all")
 	db := setupCFTestDB(t)
 
 	err := SeedInitialCloudflareEndpoints(db)
@@ -148,6 +149,7 @@ func TestSeedInitialCloudflareEndpoints_AndDynamicRegions(t *testing.T) {
 }
 
 func TestEnsureCloudflarePoolsInOutbounds(t *testing.T) {
+	t.Setenv("SUI_EGRESS_POOLS", "all")
 	db := setupCFTestDB(t)
 	_ = SeedInitialCloudflareEndpoints(db)
 
@@ -224,6 +226,7 @@ func TestEnsureCloudflarePoolsInOutbounds(t *testing.T) {
 }
 
 func TestGetActiveEgressRegions_IntegrationWithCloudflare(t *testing.T) {
+	t.Setenv("SUI_EGRESS_POOLS", "all")
 	db := setupCFTestDB(t)
 	_ = SeedInitialCloudflareEndpoints(db)
 

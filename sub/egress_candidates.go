@@ -10,6 +10,7 @@ import (
 	"github.com/alireza0/s-ui/database"
 	"github.com/alireza0/s-ui/database/model"
 	"github.com/alireza0/s-ui/logger"
+	"github.com/alireza0/s-ui/service"
 )
 
 // 38 SUI类型协议矩阵：所有已测试OK的客户端协议类型
@@ -70,6 +71,10 @@ func getEgressCandidates() []CandidateNode {
 		}
 
 		for _, ob := range outbounds {
+			// Slim mode: only common egress locations enter the subscription.
+			if !service.IsCommonEgressLocation(ob.Country, ob.City) {
+				continue
+			}
 			// 协议必须在38类型矩阵中
 			proto := normalizeEgressProtocol(ob.Type)
 			if !suiTypeProtocolMatrix[proto] {

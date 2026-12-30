@@ -979,7 +979,7 @@ func GetActiveCloudflareRegions(db *gorm.DB) []EgressRegion {
 		regions = append(regions, reg)
 	}
 
-	return regions
+	return filterEgressRegions(regions)
 }
 
 // syncCloudflarePoolRecords creates a durable health record for every dynamic
