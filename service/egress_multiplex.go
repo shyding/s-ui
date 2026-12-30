@@ -707,6 +707,10 @@ func GetVerifiedEgressRegions(db *gorm.DB, ttl time.Duration) []EgressRegion {
 		verifiedHProxyCities[strings.ToUpper(strings.TrimSpace(candidate.Country))+"|"+SanitizeTag(candidate.City)] = candidate
 	}
 	for _, region := range GetActiveEgressRegions(db) {
+		if strings.HasPrefix(region.Code, "cfnode-") {
+			verified = append(verified, region)
+			continue
+		}
 		if strings.HasPrefix(region.Code, "cf-") {
 			var outbound model.Outbound
 			if err := db.Where("tag = ? AND available = ? AND last_test_time >= ?", region.OutboundTag, true, cutoff).First(&outbound).Error; err != nil {
