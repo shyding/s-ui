@@ -89,7 +89,9 @@ func (s *ClashService) GetClash(subId string) (*string, []string, error) {
 		}
 	}
 
-	activeRegions := service.GetVerifiedEgressRegions(database.GetDB(), 30*time.Minute)
+	// Verified-region TTL must exceed the hourly egress health interval;
+	// 30m made regional nodes vanish from subscriptions between rounds.
+	activeRegions := service.GetVerifiedEgressRegions(database.GetDB(), 2*time.Hour)
 	var expandedOutbounds []map[string]interface{}
 	var expandedOutTags []string
 	for _, ob := range *outbounds {
