@@ -55,7 +55,7 @@ func parseHProxyCandidates(content, subscriptionName string) (*util.Subscription
 		if !common && record.Anonymity != "anonymous" && record.Anonymity != "elite" {
 			continue
 		}
-		if (!common && record.Uptime24H < 50) || record.LatencyMS < 0 || record.LatencyMS > 2500 {
+		if (!common && record.Uptime24H < 50) || record.LatencyMS < 0 || (!common && record.LatencyMS > 2500) {
 			continue
 		}
 		if hproxyOutboundType(record.Protocols) == "" {

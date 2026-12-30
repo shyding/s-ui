@@ -39,7 +39,7 @@ func parseProxyScrapeCandidates(content, subscriptionName string) (*util.Subscri
 		if !common && !strings.EqualFold(record.Anonymity, "anonymous") && !strings.EqualFold(record.Anonymity, "elite") {
 			continue
 		}
-		if (!common && record.UptimePercent < 50) || record.LatencyMS < 0 || record.LatencyMS > 2500 {
+		if (!common && record.UptimePercent < 50) || record.LatencyMS < 0 || (!common && record.LatencyMS > 2500) {
 			continue
 		}
 		if proxyScrapeOutboundType(record.Protocol) == "" {
