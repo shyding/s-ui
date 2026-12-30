@@ -587,7 +587,18 @@ func EnsureCachedProtonFreeNodes(db *gorm.DB) (int, error) {
 	}
 	privateKey, addresses := FindWorkingWireGuardPrivateKey(nil, db)
 	if privateKey == "" || len(addresses) == 0 {
-		return 0, fmt.Errorf("no registered Proton WireGuard credential is available")
+		// Proton free WireGuard servers accept a locally generated
+		// keypair with the standard 10.2.0.2 client address (verified
+		// 2026-12-30 against US-FREE servers). Generate one; it is
+		// persisted in the ep-proton-* endpoints and reused on later
+		// starts via FindWorkingWireGuardPrivateKey.
+		priv, _, err := GenerateNewWireGuardKeyPair()
+		if err != nil {
+			return 0, err
+		}
+		privateKey = priv
+		addresses = []string{"10.2.0.2/32", "2a07:b944::2:2/128"}
+		logger.Info("generated local WireGuard keypair for Proton free nodes")
 	}
 
 	freeServers := FilterFreeLogicalServers(loadCachedLogicals())
