@@ -32,6 +32,7 @@ package service
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/alireza0/s-ui/database"
 	"github.com/alireza0/s-ui/database/model"
@@ -414,6 +415,41 @@ func EnsureSUIClients(db *gorm.DB) (created int, err error) {
 	inboundJSON, err := json.Marshal(ids)
 	if err != nil {
 		return 0, err
+	}
+	// cfnode outbounds must use custom domains: workers.dev subdomains were
+	// disabled 2026-12-30 after Cloudflare abuse mitigations, which made
+	// every cfnode region return 404. Rewrite server/SNI/Host in place.
+	cfDomains := map[string]string{
+		"cfnode-auto": "auto.icta.top", "cfnode-us": "us.icta.top",
+		"cfnode-ewr": "ewr.icta.top", "cfnode-hk": "hk.icta.top",
+		"cfnode-jp": "jp.icta.top", "cfnode-tw": "tw.icta.top",
+		"cfnode-sg": "sg.icta.top", "cfnode-de": "de.icta.top",
+		"cfnode-gb": "gb.icta.top",
+	}
+	var cfOutbounds []model.Outbound
+	if e := db.Where("tag LIKE ?", "cfnode-%").Find(&cfOutbounds).Error; e == nil {
+		for _, ob := range cfOutbounds {
+			domain, ok := cfDomains[ob.Tag]
+			if !ok || !strings.Contains(string(ob.Options), "workers.dev") {
+				continue
+			}
+			var opts map[string]interface{}
+			if json.Unmarshal(ob.Options, &opts) != nil {
+				continue
+			}
+			opts["server"] = domain
+			if tls, ok := opts["tls"].(map[string]interface{}); ok {
+				tls["server_name"] = domain
+			}
+			if tr, ok := opts["transport"].(map[string]interface{}); ok {
+				if h, ok := tr["headers"].(map[string]interface{}); ok {
+					h["Host"] = domain
+				}
+			}
+			if raw, e := json.Marshal(opts); e == nil {
+				_ = db.Model(&model.Outbound{}).Where("id = ?", ob.Id).Update("options", raw).Error
+			}
+		}
 	}
 	// pool was renamed to pool_admin (2026-12-30): it carries the full
 	// regional subscription. Migrate the existing client in place.
