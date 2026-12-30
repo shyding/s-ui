@@ -168,7 +168,7 @@ func refreshStaleCandidateSubscriptions() {
 		return
 	}
 	for _, sub := range subs {
-		if time.Now().Unix()-sub.LastUpdate < 55*60 {
+		if time.Now().Unix()-sub.LastUpdate < 15*60 {
 			continue
 		}
 		if result, err := (&SubscriptionService{}).Refresh(sub.Id); err != nil {
