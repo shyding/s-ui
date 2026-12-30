@@ -55,13 +55,13 @@ var defaultEgressPoolAllowlist = []string{
 	"us-pool",
 	"jp-pool",
 	"nl-pool",
-	"ca-pool",
-	"sg-pool",
-	"ch-pool",
-	"mx-pool",
-	"ro-pool",
-	"no-pool",
-	"pl-pool",
+	"proton-ca-pool",
+	"proton-sg-pool",
+	"proton-ch-pool",
+	"proton-mx-pool",
+	"proton-ro-pool",
+	"proton-no-pool",
+	"proton-pl-pool",
 }
 
 // commonEgressLocations are the country/city pairs backing the
