@@ -123,6 +123,9 @@ func IsEgressPoolAllowed(tag string) bool {
 	if egressPoolsAll() {
 		return true
 	}
+	if strings.HasPrefix(strings.TrimSpace(tag), "cfnode-") {
+		return true
+	}
 	return egressPoolAllowlist()[strings.TrimSpace(tag)]
 }
 
@@ -134,7 +137,7 @@ func filterEgressRegions(regions []EgressRegion) []EgressRegion {
 	allow := egressPoolAllowlist()
 	filtered := make([]EgressRegion, 0, len(regions))
 	for _, region := range regions {
-		if allow[region.OutboundTag] {
+		if allow[region.OutboundTag] || strings.HasPrefix(region.OutboundTag, "cfnode-") {
 			filtered = append(filtered, region)
 		}
 	}

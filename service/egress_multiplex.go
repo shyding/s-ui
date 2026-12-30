@@ -631,6 +631,25 @@ func GetActiveEgressRegions(db *gorm.DB) []EgressRegion {
 				seenCodes[code] = true
 			}
 		}
+		// Operator-deployed Cloudflare Worker nodes (tag cfnode-<region>).
+		var cfNodes []model.Outbound
+		if err := db.Where("tag LIKE ? AND available = ?", "cfnode-%", true).Find(&cfNodes).Error; err == nil {
+			for _, node := range cfNodes {
+				code := node.Tag
+				if seenCodes[code] {
+					continue
+				}
+				name := node.City
+				if name == "" {
+					name = code
+				}
+				active = append(active, EgressRegion{
+					Code: code, Name: name + "-CFWorker",
+					Flag: GetCountryFlag(node.Country), OutboundTag: node.Tag,
+				})
+				seenCodes[code] = true
+			}
+		}
 		var seedSubscription model.Subscription
 		if db.Where("name = ?", "Local v2rayN Seed Nodes").First(&seedSubscription).Error == nil {
 			var seedCandidates []model.Outbound
