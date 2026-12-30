@@ -12,7 +12,6 @@ import (
 
 	"github.com/alireza0/s-ui/database"
 	"github.com/alireza0/s-ui/database/model"
-	"github.com/alireza0/s-ui/logger"
 	"github.com/gofrs/uuid/v5"
 	"gorm.io/gorm"
 )
@@ -634,9 +633,7 @@ func GetActiveEgressRegions(db *gorm.DB) []EgressRegion {
 		}
 		// Operator-deployed Cloudflare Worker nodes (tag cfnode-<region>).
 		var cfNodes []model.Outbound
-		cfErr := db.Where("tag LIKE ?", "cfnode-%").Find(&cfNodes).Error
-		logger.Infof("cfnode egress regions: %d err=%v", len(cfNodes), cfErr)
-		if cfErr == nil {
+		if err := db.Where("tag LIKE ? AND available = ?", "cfnode-%", true).Find(&cfNodes).Error; err == nil {
 			for _, node := range cfNodes {
 				code := node.Tag
 				if seenCodes[code] {
