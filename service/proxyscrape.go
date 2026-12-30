@@ -26,7 +26,7 @@ func parseProxyScrapeCandidates(content, subscriptionName string) (*util.Subscri
 	if err := json.Unmarshal([]byte(content), &records); err != nil {
 		return nil, false, nil
 	}
-	if len(records) == 0 || records[0].Protocol == "" || records[0].IP == "" {
+	if len(records) == 0 || records[0].Protocol == "" || records[0].IP == "" || records[0].CountryCode == "" {
 		return nil, false, nil
 	}
 
