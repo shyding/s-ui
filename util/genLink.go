@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/alireza0/s-ui/database/model"
@@ -74,9 +75,16 @@ func LinkGenerator(clientConfig json.RawMessage, i *model.Inbound, hostname stri
 	case "http":
 		return httpLink(userConfig["http"], Addrs)
 	case "mixed":
+		// Mixed listeners authenticate with the socks credentials at
+		// runtime (see InboundService.fetchUsers), so the http link
+		// must carry the same credentials, not the separate http ones.
+		httpCreds := userConfig["mixed"]
+		if httpCreds == nil {
+			httpCreds = userConfig["socks"]
+		}
 		return append(
 			socksLink(userConfig["socks"], Addrs),
-			httpLink(userConfig["http"], Addrs)...,
+			httpLink(httpCreds, Addrs)...,
 		)
 	case "shadowsocks":
 		return shadowsocksLink(userConfig, *inbound, Addrs)
@@ -139,8 +147,10 @@ func httpLink(userConfig map[string]interface{}, addrs []map[string]interface{})
 	var links []string
 	protocol := "http"
 	for _, addr := range addrs {
-		if addr["tls"] != nil {
-			protocol = "https"
+		if tls, ok := addr["tls"].(map[string]interface{}); ok {
+			if enabled, _ := tls["enabled"].(bool); enabled {
+				protocol = "https"
+			}
 		}
 		links = append(links, fmt.Sprintf("%s://%s:%s@%s:%d", protocol, userConfig["username"], userConfig["password"], addr["server"].(string), uint(addr["server_port"].(float64))))
 	}
@@ -415,6 +425,11 @@ func tuicLink(
 		if congestionControl, ok := inbound["congestion_control"].(string); ok {
 			params = append(params, LinkParam{"congestion_control", congestionControl})
 		}
+		for i := range params {
+			if params[i].Key == "alpn" {
+				params[i].Value = "h3"
+			}
+		}
 
 		port, _ := addr["server_port"].(float64)
 		uri := fmt.Sprintf("%s%s:%.0f", baseUri, addr["server"].(string), port)
@@ -496,7 +511,7 @@ func vmessLink(
 			net = p.Value
 		case "host":
 			host = p.Value
-		case "path":
+		case "path", "serviceName":
 			path = p.Value
 		}
 	}
@@ -533,7 +548,11 @@ func vmessLink(
 		default:
 			portStr = fmt.Sprintf("%v", addr["server_port"])
 		}
-		obj["port"] = portStr
+		if portNum, err := strconv.Atoi(portStr); err == nil {
+			obj["port"] = portNum
+		} else {
+			obj["port"] = portStr
+		}
 		obj["ps"], _ = addr["remark"].(string)
 		if typ != "" {
 			obj["type"] = typ

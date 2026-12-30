@@ -49,7 +49,7 @@ func GetOutbound(uri string, i int) (*map[string]interface{}, string, error) {
 func parseSocksFormats(uri string, i int) (*map[string]interface{}, string, bool) {
 	// Check for socks5:// or socks:// prefix
 	lowerUri := strings.ToLower(uri)
-	
+
 	// Format 1: socks5://IP:PORT:USERNAME:PASSWORD
 	if strings.HasPrefix(lowerUri, "socks5://") || strings.HasPrefix(lowerUri, "socks://") {
 		// Remove the scheme
@@ -59,14 +59,14 @@ func parseSocksFormats(uri string, i int) (*map[string]interface{}, string, bool
 		} else {
 			data = uri[8:]
 		}
-		
+
 		// Check if it's base64 encoded format (Format 3)
 		// socks://BASE64?remarks=NAME
 		if idx := strings.Index(data, "?"); idx != -1 || !strings.Contains(data, "@") {
 			// Try to parse as base64 format
 			base64Part := data
 			remarks := ""
-			
+
 			if idx := strings.Index(data, "?"); idx != -1 {
 				base64Part = data[:idx]
 				queryStr := data[idx+1:]
@@ -78,7 +78,7 @@ func parseSocksFormats(uri string, i int) (*map[string]interface{}, string, bool
 					remarks = q.Get("remarks")
 				}
 			}
-			
+
 			// Try to decode base64
 			decoded := StrOrBase64Encoded(base64Part)
 			if decoded != base64Part && strings.Contains(decoded, "@") {
@@ -87,27 +87,27 @@ func parseSocksFormats(uri string, i int) (*map[string]interface{}, string, bool
 				if atIdx > 0 {
 					userPass := decoded[:atIdx]
 					hostPort := decoded[atIdx+1:]
-					
+
 					colonIdx := strings.Index(userPass, ":")
 					if colonIdx > 0 {
 						username := userPass[:colonIdx]
 						password := userPass[colonIdx+1:]
-						
+
 						host, portStr, err := net.SplitHostPort(hostPort)
 						if err == nil {
 							port, _ := strconv.Atoi(portStr)
 							if port == 0 {
 								port = 1080
 							}
-							
-								tag := remarks
-								if tag == "" {
-									tag = fmt.Sprintf("socks-%s-%d", host, port)
-								}
-								if i > 0 {
-									tag = fmt.Sprintf("%d.%s", i, tag)
-								}
-							
+
+							tag := remarks
+							if tag == "" {
+								tag = fmt.Sprintf("socks-%s-%d", host, port)
+							}
+							if i > 0 {
+								tag = fmt.Sprintf("%d.%s", i, tag)
+							}
+
 							socks := map[string]interface{}{
 								"type":        "socks",
 								"tag":         tag,
@@ -123,7 +123,7 @@ func parseSocksFormats(uri string, i int) (*map[string]interface{}, string, bool
 				}
 			}
 		}
-		
+
 		// Check for colon-separated format: IP:PORT:USERNAME:PASSWORD
 		// This format has no @ symbol and exactly 4 colon-separated parts
 		if !strings.Contains(data, "@") {
@@ -134,13 +134,13 @@ func parseSocksFormats(uri string, i int) (*map[string]interface{}, string, bool
 				if err == nil && port > 0 && port <= 65535 {
 					username := parts[2]
 					password := parts[3]
-					
+
 					// Generate a default tag based on host:port
 					tag := fmt.Sprintf("socks-%s-%d", host, port)
 					if i > 0 {
 						tag = fmt.Sprintf("%d.%s", i, tag)
 					}
-					
+
 					socks := map[string]interface{}{
 						"type":        "socks",
 						"tag":         tag,
@@ -155,7 +155,7 @@ func parseSocksFormats(uri string, i int) (*map[string]interface{}, string, bool
 			}
 		}
 	}
-	
+
 	return nil, "", false
 }
 
@@ -242,11 +242,18 @@ func vmess(data string, i int) (*map[string]interface{}, string, error) {
 	if aid, ok := dataJson["aid"].(float64); ok {
 		alter_id = int(aid)
 	}
+	port := 0
+	switch p := dataJson["port"].(type) {
+	case float64:
+		port = int(p)
+	case string:
+		port, _ = strconv.Atoi(p)
+	}
 	vmess := map[string]interface{}{
 		"type":        "vmess",
 		"tag":         tag,
 		"server":      dataJson["add"],
-		"server_port": dataJson["port"],
+		"server_port": port,
 		"uuid":        dataJson["id"],
 		"security":    "auto",
 		"alter_id":    alter_id,
