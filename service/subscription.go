@@ -23,6 +23,7 @@ type SubscriptionService struct {
 
 const hproxyLiveURL = "https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/live.json"
 const proxyScrapeLiveURL = "https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/all/data.json"
+const monosansLiveURL = "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies.json"
 
 const userProvidedSubscriptionName = "User Provided Live Candidates"
 const seededClientNodesSubscriptionName = "Local v2rayN Seed Nodes"
@@ -33,6 +34,10 @@ func EnsureHProxySubscription() error {
 
 func EnsureProxyScrapeSubscription() error {
 	return ensureCandidateSubscription("ProxyScrape Live Candidates", proxyScrapeLiveURL, 60)
+}
+
+func EnsureMonosansSubscription() error {
+	return ensureCandidateSubscription("Monosans Live Candidates", monosansLiveURL, 60)
 }
 
 func EnsureUserProvidedSubscription() error {

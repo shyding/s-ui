@@ -164,7 +164,7 @@ func refreshStaleCandidateSubscriptions() {
 		return
 	}
 	var subs []model.Subscription
-	if err := db.Where("name IN ?", []string{"HProxy Live Candidates", "ProxyScrape Live Candidates"}).Find(&subs).Error; err != nil {
+	if err := db.Where("name IN ?", []string{"HProxy Live Candidates", "ProxyScrape Live Candidates", "Monosans Live Candidates"}).Find(&subs).Error; err != nil {
 		return
 	}
 	for _, sub := range subs {

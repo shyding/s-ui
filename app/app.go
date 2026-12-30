@@ -46,6 +46,9 @@ func (a *APP) Init() error {
 	if err := service.EnsureHProxySubscription(); err != nil {
 		logger.Warning("failed to ensure HProxy subscription:", err)
 	}
+	if err := service.EnsureMonosansSubscription(); err != nil {
+		logger.Warning("failed to ensure monosans subscription:", err)
+	}
 	if err := service.EnsureProxyScrapeSubscription(); err != nil {
 		logger.Warning("failed to ensure ProxyScrape subscription:", err)
 	}
