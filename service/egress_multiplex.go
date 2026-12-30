@@ -703,8 +703,11 @@ func GetVerifiedEgressRegions(db *gorm.DB, ttl time.Duration) []EgressRegion {
 		verifiedHProxyCandidates = nil
 	}
 	verifiedHProxyCities := make(map[string]model.Outbound, len(verifiedHProxyCandidates))
+	verifiedHProxyCounts := make(map[string]int, len(verifiedHProxyCandidates))
 	for _, candidate := range verifiedHProxyCandidates {
-		verifiedHProxyCities[strings.ToUpper(strings.TrimSpace(candidate.Country))+"|"+SanitizeTag(candidate.City)] = candidate
+		key := strings.ToUpper(strings.TrimSpace(candidate.Country)) + "|" + SanitizeTag(candidate.City)
+		verifiedHProxyCities[key] = candidate
+		verifiedHProxyCounts[key]++
 	}
 	for _, region := range GetActiveEgressRegions(db) {
 		if strings.HasPrefix(region.Code, "cfnode-") {
@@ -744,7 +747,10 @@ func GetVerifiedEgressRegions(db *gorm.DB, ttl time.Duration) []EgressRegion {
 			}
 			countryCode := strings.ToUpper(parts[0])
 			cityCode := strings.TrimPrefix(strings.TrimSuffix(region.Code, "-pool"), "hproxy-"+strings.ToLower(countryCode)+"-")
-			if candidate, ok := verifiedHProxyCities[countryCode+"|"+cityCode]; ok && hasLocalizedEgressLocation(candidate.Country, candidate.City, candidate.City) {
+			// A single-member pool dies silently and the client then
+			// sees a stale/wrong landing; require at least two fresh
+			// verified members before advertising the region.
+			if candidate, ok := verifiedHProxyCities[countryCode+"|"+cityCode]; ok && verifiedHProxyCounts[countryCode+"|"+cityCode] >= 2 && hasLocalizedEgressLocation(candidate.Country, candidate.City, candidate.City) {
 				verified = append(verified, region)
 			}
 			continue
