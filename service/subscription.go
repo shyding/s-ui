@@ -28,11 +28,11 @@ const userProvidedSubscriptionName = "User Provided Live Candidates"
 const seededClientNodesSubscriptionName = "Local v2rayN Seed Nodes"
 
 func EnsureHProxySubscription() error {
-	return ensureCandidateSubscription("HProxy Live Candidates", hproxyLiveURL, 360)
+	return ensureCandidateSubscription("HProxy Live Candidates", hproxyLiveURL, 60)
 }
 
 func EnsureProxyScrapeSubscription() error {
-	return ensureCandidateSubscription("ProxyScrape Live Candidates", proxyScrapeLiveURL, 360)
+	return ensureCandidateSubscription("ProxyScrape Live Candidates", proxyScrapeLiveURL, 60)
 }
 
 func EnsureUserProvidedSubscription() error {

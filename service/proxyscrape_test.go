@@ -12,12 +12,17 @@ func TestParseProxyScrapeCandidatesFiltersAndKeepsGeoMetadata(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("expected ProxyScrape data to be detected, ok=%v err=%v", ok, err)
 	}
-	if len(result.Outbounds) != 1 {
-		t.Fatalf("got %d candidates, want 1", len(result.Outbounds))
+	// Tokyo is a common egress location: weak anonymity stats do not
+	// starve it at import; the genuine health probe decides availability.
+	if len(result.Outbounds) != 2 {
+		t.Fatalf("got %d candidates, want 2", len(result.Outbounds))
 	}
-	node := result.Outbounds[0]
-	if node["type"] != "socks" || node["country"] != "DE" || node["city"] != "Frankfurt" {
-		t.Fatalf("unexpected candidate: %#v", node)
+	cities := map[string]bool{}
+	for _, node := range result.Outbounds {
+		cities[node["city"].(string)] = true
+	}
+	if !cities["Frankfurt"] || !cities["Tokyo"] {
+		t.Fatalf("unexpected candidates: %#v", result.Outbounds)
 	}
 }
 

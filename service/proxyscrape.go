@@ -35,10 +35,11 @@ func parseProxyScrapeCandidates(content, subscriptionName string) (*util.Subscri
 		if net.ParseIP(record.IP) == nil || record.Port < 1 || record.Port > 65535 {
 			continue
 		}
-		if !strings.EqualFold(record.Anonymity, "anonymous") && !strings.EqualFold(record.Anonymity, "elite") {
+		common := IsCommonEgressLocation(record.CountryCode, record.City)
+		if !common && !strings.EqualFold(record.Anonymity, "anonymous") && !strings.EqualFold(record.Anonymity, "elite") {
 			continue
 		}
-		if record.UptimePercent < 50 || record.LatencyMS < 0 || record.LatencyMS > 2500 {
+		if (!common && record.UptimePercent < 50) || record.LatencyMS < 0 || record.LatencyMS > 2500 {
 			continue
 		}
 		if proxyScrapeOutboundType(record.Protocol) == "" {

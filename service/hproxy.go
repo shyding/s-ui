@@ -51,10 +51,11 @@ func parseHProxyCandidates(content, subscriptionName string) (*util.Subscription
 		if !record.Alive || net.ParseIP(record.IP) == nil || record.Port < 1 || record.Port > 65535 {
 			continue
 		}
-		if record.Anonymity != "anonymous" && record.Anonymity != "elite" {
+		common := IsCommonEgressLocation(record.Country, record.City)
+		if !common && record.Anonymity != "anonymous" && record.Anonymity != "elite" {
 			continue
 		}
-		if record.Uptime24H < 50 || record.LatencyMS < 0 || record.LatencyMS > 2500 {
+		if (!common && record.Uptime24H < 50) || record.LatencyMS < 0 || record.LatencyMS > 2500 {
 			continue
 		}
 		if hproxyOutboundType(record.Protocols) == "" {

@@ -75,6 +75,25 @@ func StartEgressHealthWorker(reload ...func() error) {
 	egressReloadFns = reload
 	egressHealthWorkerOnce.Do(func() {
 		go func() {
+			// If a common egress pool is starved (public proxies churn
+			// fast), heal it shortly after startup instead of waiting
+			// for the daily round.
+			time.Sleep(90 * time.Second)
+			if db := database.GetDB(); db != nil {
+				for _, pair := range commonEgressLocationPairs() {
+					var count int64
+					db.Model(&model.Outbound{}).
+						Where("tag LIKE ? AND available = ? AND country = ? AND city = ?", "hproxy-%", true, pair[0], pair[1]).
+						Count(&count)
+					if count < 2 {
+						logger.Infof("EgressHealthWorker: common pool %s/%s starved (%d available), running health check", pair[0], pair[1], count)
+						safeRunEgressHealthCheck()
+						break
+					}
+				}
+			}
+		}()
+		go func() {
 			for {
 				d, configured := nextScheduledRun()
 				d += 30 * time.Minute
@@ -134,11 +153,33 @@ func safeRunEgressHealthCheck() {
 	runEgressHealthCheck(egressReloadFns...)
 }
 
+func refreshStaleCandidateSubscriptions() {
+	db := database.GetDB()
+	if db == nil {
+		return
+	}
+	var subs []model.Subscription
+	if err := db.Where("name IN ?", []string{"HProxy Live Candidates", "ProxyScrape Live Candidates"}).Find(&subs).Error; err != nil {
+		return
+	}
+	for _, sub := range subs {
+		if time.Now().Unix()-sub.LastUpdate < 55*60 {
+			continue
+		}
+		if result, err := (&SubscriptionService{}).Refresh(sub.Id); err != nil {
+			logger.Warningf("EgressHealthWorker: candidate refresh %s failed: %v", sub.Name, err)
+		} else {
+			logger.Infof("EgressHealthWorker: candidate refresh %s imported %d", sub.Name, result.Success)
+		}
+	}
+}
+
 func runEgressHealthCheck(reload ...func() error) {
 	db := database.GetDB()
 	if db == nil {
 		return
 	}
+	refreshStaleCandidateSubscriptions()
 	endpointTags := syncEndpointCandidates(db)
 
 	tags := []string{"warp-6eV"}

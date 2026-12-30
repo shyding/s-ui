@@ -19,3 +19,18 @@ func TestParseHProxyCandidatesFiltersAndKeepsGeoMetadata(t *testing.T) {
 		t.Fatalf("unexpected candidate: %#v", node)
 	}
 }
+
+func TestParseHProxyCandidatesKeepsCommonLocationsDespiteWeakStats(t *testing.T) {
+	content := `[
+		{"proxy":"198.51.100.20:8080","ip":"198.51.100.20","port":8080,"protocols":["https"],"anonymity":"transparent","country":"TW","city":"Taipei","latency_ms":300,"uptime_24h":10,"alive":true},
+		{"proxy":"198.51.100.21:8080","ip":"198.51.100.21","port":8080,"protocols":["http"],"anonymity":"transparent","country":"KR","city":"Seoul","latency_ms":300,"uptime_24h":10,"alive":true},
+		{"proxy":"198.51.100.22:8080","ip":"198.51.100.22","port":8080,"protocols":["http"],"anonymity":"transparent","country":"US","city":"New York","latency_ms":300,"uptime_24h":10,"alive":true}
+	]`
+	result, ok, err := parseHProxyCandidates(content, "hproxy")
+	if err != nil || !ok {
+		t.Fatalf("expected HProxy data to be detected, ok=%v err=%v", ok, err)
+	}
+	if len(result.Outbounds) != 2 {
+		t.Fatalf("common locations must survive import filter, got %d candidates", len(result.Outbounds))
+	}
+}
