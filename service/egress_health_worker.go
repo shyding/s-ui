@@ -348,6 +348,13 @@ func runEgressHealthCheck(reload ...func() error) {
 		}
 	}
 
+	if poolRebuilt > 0 || hproxyPassed > 0 || seedPassed > 0 || endpointPassed > 0 {
+		// Subscription links embed one node per active region; regenerate
+		// them so newly verified regions appear without a service restart.
+		if _, err := EnsureSUIClients(db); err != nil {
+			logger.Warning("subscription link refresh after egress promotion failed:", err)
+		}
+	}
 	if (poolRebuilt > 0 || hproxyPassed > 0 || seedPassed > 0 || endpointPassed > 0) && len(reload) > 0 && reload[0] != nil && canReloadEgress(time.Now()) {
 		if err := reload[0](); err != nil {
 			logger.Warning("sing-box reload after egress promotion failed:", err)
