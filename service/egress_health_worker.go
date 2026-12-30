@@ -99,6 +99,15 @@ func StartEgressHealthWorker(reload ...func() error) {
 			}
 		}()
 		go func() {
+			if egressSlimMode() {
+				ticker := time.NewTicker(time.Hour)
+				defer ticker.Stop()
+				for range ticker.C {
+					safeRunEgressHealthCheck()
+				}
+			}
+		}()
+		go func() {
 			for {
 				d, configured := nextScheduledRun()
 				d += 30 * time.Minute
