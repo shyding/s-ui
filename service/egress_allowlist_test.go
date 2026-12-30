@@ -10,6 +10,13 @@ func TestEgressPoolAllowlistDefault(t *testing.T) {
 		"hproxy-hk-hong-kong-pool",
 		"hproxy-jp-tokyo-pool",
 		"hproxy-us-los-angeles-pool",
+		"cf-us-ord-pool",
+		"hproxy-us-north-bergen-pool",
+		"hproxy-us-ashburn-pool",
+		"hproxy-us-dallas-pool",
+		"hproxy-ng-lagos-pool",
+		"hproxy-de-frankfurt-am-main-pool",
+		"hproxy-us-atlanta-pool",
 		"us-pool",
 		"jp-pool",
 	} {
@@ -18,10 +25,7 @@ func TestEgressPoolAllowlistDefault(t *testing.T) {
 		}
 	}
 	for _, tag := range []string{
-		"cf-us-ord-pool",
 		"cf-sg-sin-02-pool",
-		"hproxy-de-frankfurt-am-main-pool",
-		"hproxy-us-atlanta-pool",
 		"nl-pool",
 		"seed-us-ca-los-angeles-pool",
 	} {

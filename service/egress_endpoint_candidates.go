@@ -74,7 +74,7 @@ func syncEndpointCandidates(db *gorm.DB) []string {
 			if ep.IP == "" || ep.Port == 0 || ep.Loc == "" {
 				continue
 			}
-			if egressSlimMode() && !strings.EqualFold(ep.Loc, "SG") {
+			if egressSlimMode() && !strings.EqualFold(ep.Loc, "SG") && !strings.EqualFold(ep.Loc, "US") {
 				continue
 			}
 			cleanIP := strings.NewReplacer(".", "-", ":", "-").Replace(ep.IP)
