@@ -218,8 +218,18 @@ func (s *SubscriptionService) Refresh(id uint) (*RefreshResult, error) {
 		Errors:  result.Errors,
 	}
 	err = db.Transaction(func(tx *gorm.DB) error {
+		// Verified exits survive a feed refresh: public-proxy feeds churn
+		// and a replace used to delete members that had just passed the
+		// strict health probe, collapsing pools that were working.
+		retained := map[string]bool{}
 		if subscription.UpdateMode == "replace" {
-			if err := tx.Where("subscription_id = ?", id).Delete(&model.Outbound{}).Error; err != nil {
+			var verified []model.Outbound
+			if err := tx.Where("subscription_id = ? AND available = ? AND last_error = ?", id, true, "").Find(&verified).Error; err == nil {
+				for _, row := range verified {
+					retained[row.Tag] = true
+				}
+			}
+			if err := tx.Where("subscription_id = ? AND NOT (available = ? AND last_error = ?)", id, true, "").Delete(&model.Outbound{}).Error; err != nil {
 				return err
 			}
 		}
@@ -251,9 +261,15 @@ func (s *SubscriptionService) Refresh(id uint) (*RefreshResult, error) {
 				}
 			}
 
+			if retained[outbound.Tag] {
+				continue
+			}
 			if strings.HasPrefix(outbound.Tag, "hproxy-") {
-				outbound.Available = true
-				outbound.LastTestTime = time.Now().Unix()
+				// Imported candidates are unverified until the strict
+				// health probe passes; pools only use verified members.
+				outbound.Available = false
+				outbound.LastError = "unverified"
+				outbound.LastTestTime = 0
 			}
 
 			if err := tx.Create(outbound).Error; err != nil {
