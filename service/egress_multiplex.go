@@ -634,6 +634,7 @@ func GetActiveEgressRegions(db *gorm.DB) []EgressRegion {
 		// Operator-deployed Cloudflare Worker nodes (tag cfnode-<region>).
 		var cfNodes []model.Outbound
 		if err := db.Where("tag LIKE ? AND available = ?", "cfnode-%", true).Find(&cfNodes).Error; err == nil {
+			logger.Infof("cfnode egress regions: %d", len(cfNodes))
 			for _, node := range cfNodes {
 				code := node.Tag
 				if seenCodes[code] {
