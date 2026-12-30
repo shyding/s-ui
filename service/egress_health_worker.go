@@ -173,7 +173,7 @@ func refreshStaleCandidateSubscriptions() {
 		return
 	}
 	var subs []model.Subscription
-	if err := db.Where("name IN ?", []string{"HProxy Live Candidates", "ProxyScrape Live Candidates", "Monosans Live Candidates"}).Find(&subs).Error; err != nil {
+	if err := db.Where("name IN ?", []string{"HProxy Live Candidates", "ProxyScrape Live Candidates", "Monosans Live Candidates", "Geonode Live Candidates", "Proxifly Live Candidates"}).Find(&subs).Error; err != nil {
 		return
 	}
 	for _, sub := range subs {
@@ -253,7 +253,7 @@ func runEgressHealthCheck(reload ...func() error) {
 		}
 		hproxyQuery = hproxyQuery.Where(strings.Join(conds, " OR "), args...)
 	}
-	hproxyQuery.Order("last_test_time ASC").Limit(1500).Pluck("tag", &hproxyTags)
+	hproxyQuery.Order("last_test_time ASC").Limit(2500).Pluck("tag", &hproxyTags)
 
 	total := int32(len(tags) + len(protonTags) + len(endpointTags) + len(seedTags) + len(hproxyTags))
 	ResetEgressProgress(total)
@@ -278,7 +278,7 @@ func runEgressHealthCheck(reload ...func() error) {
 	endpointPassed := 0
 	poolRebuilt := 0
 	if len(hproxyTags) > 0 {
-		proxyResults, proxyErr := (&NodeTestService{}).TestSelectedAndSave(hproxyTags, 30)
+		proxyResults, proxyErr := (&NodeTestService{}).TestSelectedAndSave(hproxyTags, 50)
 		egressProgressDone.Add(int32(len(hproxyTags)))
 		if proxyErr != nil {
 			logger.Warning("public-proxy candidate health check failed:", proxyErr)

@@ -37,6 +37,12 @@ func parseSubscriptionContent(content, subscriptionName string) (*util.Subscript
 	if result, ok, err := parseMonosansCandidates(content, subscriptionName); ok || err != nil {
 		return result, err
 	}
+	if result, ok, err := parseGeonodeCandidates(content, subscriptionName); ok || err != nil {
+		return result, err
+	}
+	if result, ok, err := parseProxiflyCandidates(content, subscriptionName); ok || err != nil {
+		return result, err
+	}
 	return util.ParseSubscription(content, subscriptionName)
 }
 

@@ -24,6 +24,8 @@ type SubscriptionService struct {
 const hproxyLiveURL = "https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/live.json"
 const proxyScrapeLiveURL = "https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/all/data.json"
 const monosansLiveURL = "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies.json"
+const geonodeLiveURL = "https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=upTime&sort_type=desc&protocols=https%2Csocks5"
+const proxiflyLiveURL = "https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/all/data.json"
 
 const userProvidedSubscriptionName = "User Provided Live Candidates"
 const seededClientNodesSubscriptionName = "Local v2rayN Seed Nodes"
@@ -38,6 +40,14 @@ func EnsureProxyScrapeSubscription() error {
 
 func EnsureMonosansSubscription() error {
 	return ensureCandidateSubscription("Monosans Live Candidates", monosansLiveURL, 60)
+}
+
+func EnsureGeonodeSubscription() error {
+	return ensureCandidateSubscription("Geonode Live Candidates", geonodeLiveURL, 60)
+}
+
+func EnsureProxiflySubscription() error {
+	return ensureCandidateSubscription("Proxifly Live Candidates", proxiflyLiveURL, 60)
 }
 
 func EnsureUserProvidedSubscription() error {
