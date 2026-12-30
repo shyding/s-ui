@@ -257,9 +257,9 @@ func (s *NodeTestService) TestOutboundWithLandingIP(tag string, ctx context.Cont
 			if result.Error == "" {
 				result.Error = "proxy target latency probe failed"
 			}
-		} else if result.RealLatency > 650 {
+		} else if result.RealLatency > stage3LatencyLimitMs(result.Country, result.City) {
 			result.Available = false
-			result.Error = "stage 3 latency exceeds 650ms threshold"
+			result.Error = "stage 3 latency exceeds threshold"
 		}
 		return result, nil
 	}
@@ -324,9 +324,9 @@ func (s *NodeTestService) TestOutboundWithLandingIP(tag string, ctx context.Cont
 
 	// Stage 3 ONLY: 650ms latency cap applies exclusively to real landing latency.
 	// Stages 1 and 2 have no latency cap (only success/failure matters).
-	if result.RealLatency > 650 {
+	if result.RealLatency > stage3LatencyLimitMs(result.Country, result.City) {
 		result.Available = false
-		result.Error = "stage 3 latency exceeds 650ms threshold"
+		result.Error = "stage 3 latency exceeds threshold"
 	}
 
 	return result, nil
@@ -410,9 +410,9 @@ func (s *NodeTestService) testWithSOCKS5(outbound model.Outbound, result *NodeTe
 		return result, nil
 	} else {
 		result.RealLatency = latency
-		if latency > 650 {
+		if latency > stage3LatencyLimitMs(result.Country, result.City) {
 			result.Available = false
-			result.Error = "stage 3 latency exceeds 650ms threshold"
+			result.Error = "stage 3 latency exceeds threshold"
 			return result, nil
 		}
 	}
@@ -483,15 +483,7 @@ func (s *NodeTestService) measureSOCKS5Latency(ctx context.Context, dialer proxy
 	}
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(8 * time.Second))
-	tlsConn := tls.Client(conn, &tls.Config{ServerName: "www.gstatic.com", InsecureSkipVerify: true})
-	if err := tlsConn.Handshake(); err != nil {
-		return -1, err
-	}
-	if _, err := tlsConn.Write([]byte("HEAD /generate_204 HTTP/1.1\r\nHost: www.gstatic.com\r\nConnection: close\r\n\r\n")); err != nil {
-		return -1, err
-	}
-	one := []byte{0}
-	if _, err := tlsConn.Read(one); err != nil && err != io.EOF {
+	if err := probeGenerate204(conn); err != nil {
 		return -1, err
 	}
 	return time.Since(start).Milliseconds(), nil
@@ -1494,6 +1486,40 @@ func (s *NodeTestService) simplifyError(errStr string) string {
 }
 
 // measureProxyLatency attempts to connect to gstatic.com through the proxy adapter
+// probeGenerate204 performs a verified-TLS HEAD request to
+// www.gstatic.com/generate_204 over an already-proxied connection and
+// requires a real HTTP 204 status line.
+func probeGenerate204(conn net.Conn) error {
+	tlsConn := tls.Client(conn, &tls.Config{ServerName: "www.gstatic.com", MinVersion: tls.VersionTLS12})
+	if err := tlsConn.Handshake(); err != nil {
+		return err
+	}
+	if _, err := tlsConn.Write([]byte("HEAD /generate_204 HTTP/1.1\r\nHost: www.gstatic.com\r\nConnection: close\r\n\r\n")); err != nil {
+		return err
+	}
+	buf := make([]byte, 64)
+	n, err := tlsConn.Read(buf)
+	if err != nil && err != io.EOF {
+		return err
+	}
+	status := string(buf[:n])
+	if !strings.HasPrefix(status, "HTTP/1.1 204") && !strings.HasPrefix(status, "HTTP/1.0 204") {
+		return fmt.Errorf("unexpected probe status: %.40q", status)
+	}
+	return nil
+}
+
+// stage3LatencyLimitMs caps the real target latency for promotion.
+// Common egress cities include trans-Pacific exits whose honest
+// round trip from Singapore exceeds the old 650ms cap, which starved
+// Los Angeles/Phoenix pools of otherwise working members.
+func stage3LatencyLimitMs(country, city string) int64 {
+	if IsCommonEgressLocation(country, city) {
+		return 2500
+	}
+	return 650
+}
+
 func (s *NodeTestService) measureProxyLatency(ctx context.Context, outbound_adapter adapter.Outbound) (int64, error) {
 	dialCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -1506,23 +1532,8 @@ func (s *NodeTestService) measureProxyLatency(ctx context.Context, outbound_adap
 	}
 	defer rlConn.Close()
 
-	tlsConn := tls.Client(rlConn, &tls.Config{
-		ServerName:         "www.gstatic.com",
-		InsecureSkipVerify: true,
-	})
-	if err := tlsConn.HandshakeContext(dialCtx); err != nil {
-		return -1, err
-	}
-
-	req := "HEAD /generate_204 HTTP/1.1\r\nHost: www.gstatic.com\r\nConnection: close\r\n\r\n"
-	_, err = tlsConn.Write([]byte(req))
-	if err != nil {
-		return -1, err
-	}
-
-	buf := make([]byte, 1)
-	_, err = tlsConn.Read(buf)
-	if err != nil && err != io.EOF {
+	_ = rlConn.SetDeadline(time.Now().Add(12 * time.Second))
+	if err := probeGenerate204(rlConn); err != nil {
 		return -1, err
 	}
 
