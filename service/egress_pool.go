@@ -148,7 +148,7 @@ func rebuildPublicPool(roundStart int64) (int, error) {
 		return 0, err
 	}
 	var client model.Client
-	if err := tx.Where("name = ?", "pool").First(&client).Error; err != nil {
+	if err := tx.Where("name = ?", "pool_admin").First(&client).Error; err != nil {
 		tx.Rollback()
 		return 0, err
 	}

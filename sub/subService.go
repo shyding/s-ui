@@ -161,6 +161,26 @@ func (s *SubService) GetSubs(subId string) (*string, []string, error) {
 
 	linksArray := s.LinkService.GetAuthorizedLinksForClient(&client.Links, "all", clientInfo, allowedTags, &client.Config)
 
+	// pool_admin carries the full regional subscription in plain-link form:
+	// every native node expanded across all verified egress regions, the
+	// same set the Clash/JSON formats publish (38 + 24x37 = 926).
+	if client.Name == "pool_admin" {
+		regions := service.GetVerifiedEgressRegions(database.GetDB(), 2*time.Hour)
+		var expanded []string
+		seen := make(map[string]bool)
+		for _, link := range linksArray {
+			for _, cand := range s.LinkService.ExpandEgressCandidates(link, regions) {
+				if cand.Uri != "" && !seen[cand.Uri] {
+					seen[cand.Uri] = true
+					expanded = append(expanded, cand.Uri)
+				}
+			}
+		}
+		if len(expanded) > len(linksArray) {
+			linksArray = expanded
+		}
+	}
+
 	// Rewrite Seed/Cloudflare egress URIs to use VPS port forwarding.
 	// Client sees dash.icta.top:VPS_PORT, VPS forwards to Seed via iptables DNAT.
 	// This preserves node count while hiding egress real addresses.
