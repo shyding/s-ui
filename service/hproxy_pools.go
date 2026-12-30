@@ -55,7 +55,7 @@ func EnsureHProxyPoolsInOutbounds(config *SingBoxConfig, db *gorm.DB) {
 		if len(members) == 0 {
 			continue
 		}
-		pool, err := BuildUrlTestPoolJsonWithTolerance(tag, members, "5m", 1000)
+		pool, err := BuildUrlTestPoolJsonWithTolerance(tag, members, "3m", 100)
 		if err == nil {
 			config.Outbounds = append(config.Outbounds, pool)
 		}
@@ -94,7 +94,7 @@ func EnsureSeedPoolInOutbounds(config *SingBoxConfig, db *gorm.DB) {
 		groups[poolTag] = append(groups[poolTag], candidate.Tag)
 	}
 	for poolTag, members := range groups {
-		pool, err := BuildUrlTestPoolJsonWithTolerance(poolTag, members, "5m", 1000)
+		pool, err := BuildUrlTestPoolJsonWithTolerance(poolTag, members, "3m", 100)
 		if err == nil {
 			config.Outbounds = append(config.Outbounds, pool)
 		}

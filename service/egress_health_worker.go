@@ -79,6 +79,11 @@ func StartEgressHealthWorker(reload ...func() error) {
 			// fast), heal it shortly after startup instead of waiting
 			// for the daily round.
 			time.Sleep(90 * time.Second)
+			if egressSlimMode() {
+				logger.Info("EgressHealthWorker: slim mode startup health check for common pools")
+				safeRunEgressHealthCheck()
+				return
+			}
 			if db := database.GetDB(); db != nil {
 				for _, pair := range commonEgressLocationPairs() {
 					var count int64
