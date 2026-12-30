@@ -214,7 +214,7 @@ func runEgressHealthCheck(reload ...func() error) {
 	// 2. Proton child nodes: daily check
 	db.Model(&model.Outbound{}).
 		Where("tag LIKE ? AND (last_test_time < ? OR available = ?)", "out-proton-%", protonCutoff, false).
-		Order("last_test_time ASC").Limit(20).Pluck("tag", &protonTags)
+		Order("last_test_time ASC").Limit(150).Pluck("tag", &protonTags)
 
 	// 3. Seed nodes: background check
 	var seedTags []string
@@ -294,7 +294,7 @@ func runEgressHealthCheck(reload ...func() error) {
 
 	// 2. Proton child nodes: daily check (tags already collected above)
 	if len(protonTags) > 0 {
-		protonResults, err := (&NodeTestService{}).TestSelectedAndSave(protonTags, 3)
+		protonResults, err := (&NodeTestService{}).TestSelectedAndSave(protonTags, 10)
 		egressProgressDone.Add(int32(len(protonTags)))
 		if err != nil {
 			logger.Warning("Proton child health check failed:", err)

@@ -54,6 +54,14 @@ var defaultEgressPoolAllowlist = []string{
 	"hproxy-za-johannesburg-pool",
 	"us-pool",
 	"jp-pool",
+	"nl-pool",
+	"ca-pool",
+	"sg-pool",
+	"ch-pool",
+	"mx-pool",
+	"ro-pool",
+	"no-pool",
+	"pl-pool",
 }
 
 // commonEgressLocations are the country/city pairs backing the
