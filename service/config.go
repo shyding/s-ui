@@ -336,7 +336,24 @@ func (s *ConfigService) computeRouteHash() (string, error) {
 		return "", err
 	}
 	route := config["route"]
-	h := sha256.Sum256(route)
+	// Egress promotions change derived inbound users, auth_user route
+	// rules and pool membership without touching persisted inbounds.
+	// Hash them too, otherwise RestartCore skips the restart and newly
+	// verified regions stay unknown-UUID until the next service start.
+	var egressState []byte
+	for _, region := range GetActiveEgressRegions(db) {
+		egressState = append(egressState, region.Code...)
+		egressState = append(egressState, 0)
+	}
+	var memberTags []string
+	_ = db.Model(&model.Outbound{}).
+		Where("tag LIKE ? AND available = ?", "hproxy-%", true).
+		Order("tag ASC").Pluck("tag", &memberTags).Error
+	for _, tag := range memberTags {
+		egressState = append(egressState, tag...)
+		egressState = append(egressState, 0)
+	}
+	h := sha256.Sum256(append(route, egressState...))
 	return hex.EncodeToString(h[:]), nil
 }
 
