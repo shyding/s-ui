@@ -373,6 +373,18 @@ func InjectEgressRouteRulesForClients(rules []interface{}, rootUsernames []strin
 	if !hasSniff {
 		newRules = append(newRules, map[string]interface{}{"action": "sniff"})
 	}
+	// DNS must not follow regional egress: Cloudflare Worker exits are
+	// TCP-only and public HTTP proxies drop UDP, so phone clients got
+	// DNS_PROBE_FINISHED_NO_INTERNET while TCP sites worked. Answer DNS
+	// from the VPS direct egress for every derived regional user.
+	newRules = append(newRules, map[string]interface{}{
+		"protocol": []string{"dns"},
+		"outbound": "direct",
+	})
+	newRules = append(newRules, map[string]interface{}{
+		"port":     []int{53},
+		"outbound": "direct",
+	})
 
 	// Add region-specific auth_user rules for each client username
 	for _, username := range rootUsernames {
