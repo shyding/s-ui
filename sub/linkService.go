@@ -343,13 +343,18 @@ func fixSUITransport(uri string) string {
 				paramsSynced = true
 			}
 		}
+		host := ""
 		if headers, ok := transport["headers"].(map[string]interface{}); ok {
-			if host, ok := headers["Host"].(string); ok && host != "" {
-				if q.Get("host") != host {
-					q.Set("host", host)
-					paramsSynced = true
-				}
-			}
+			host, _ = headers["Host"].(string)
+		}
+		if host == "" {
+			// Without a Host header the WS upgrade is rejected by the
+			// inbound (client shows latency but cannot open Google).
+			host = service.SUIServerName
+		}
+		if q.Get("host") != host {
+			q.Set("host", host)
+			paramsSynced = true
 		}
 	case "grpc":
 		if sn, ok := transport["service_name"].(string); ok && sn != "" {
@@ -365,11 +370,13 @@ func fixSUITransport(uri string) string {
 				paramsSynced = true
 			}
 		}
-		if host, ok := transport["host"].(string); ok && host != "" {
-			if q.Get("host") != host {
-				q.Set("host", host)
-				paramsSynced = true
-			}
+		host, _ := transport["host"].(string)
+		if host == "" {
+			host = service.SUIServerName
+		}
+		if q.Get("host") != host {
+			q.Set("host", host)
+			paramsSynced = true
 		}
 	}
 	if !typeChanged && !paramsSynced {
@@ -475,6 +482,10 @@ func fixSUIHysteria2(uri string) string {
 	// Force insecure=0 to match working 54153 (insecure=1 may cause client issues)
 	if q.Get("insecure") == "1" {
 		q.Set("insecure", "0")
+		changed = true
+	}
+	if q.Get("alpn") != "h3" {
+		q.Set("alpn", "h3")
 		changed = true
 	}
 	if changed {
@@ -962,6 +973,12 @@ func (s *LinkService) ExpandEgressCandidates(uri string, activeRegions []service
 			return candidates
 		}
 		origUUID, _ := vmessJson["id"].(string)
+		if vmessJson["net"] == "ws" || vmessJson["net"] == "httpupgrade" {
+			if h, _ := vmessJson["host"].(string); h == "" {
+				vmessJson["host"] = service.SUIServerName
+			}
+			vmessJson["alpn"] = "http/1.1"
+		}
 
 		// 1. Native Singapore Direct
 		origMap := make(map[string]interface{})
